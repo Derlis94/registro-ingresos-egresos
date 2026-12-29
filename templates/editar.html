@@ -1,0 +1,117 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Editar movimiento | Mi Caja</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+</head>
+<body>
+    <header class="barra-superior">
+        <div class="barra-contenido">
+            <a href="{{ url_for('inicio') }}" class="marca">
+                <span class="marca-icono">₲</span>
+                <span>Mi Caja</span>
+            </a>
+
+            <nav class="navegacion" aria-label="Navegación principal">
+                <a href="{{ url_for('inicio') }}">Inicio</a>
+                <a href="{{ url_for('nuevo') }}" class="">+ Nuevo movimiento</a>
+            </nav>
+        </div>
+    </header>
+
+    <main class="contenedor pagina-formulario">
+        <header class="encabezado-formulario">
+            <div>
+                <p class="eyebrow">CONTROL FINANCIERO</p>
+                <h1>Editar movimiento</h1>
+                <p class="subtitulo">Modifica los datos del movimiento seleccionado.</p>
+            </div>
+
+            <a href="{{ url_for('inicio') }}" class="boton-secundario">← Volver</a>
+        </header>
+
+        {% with mensajes = get_flashed_messages(with_categories=true) %}
+            {% if mensajes %}
+                <div class="mensajes">
+                    {% for categoria, mensaje in mensajes %}
+                        <div class="alerta {{ categoria }}">{{ mensaje }}</div>
+                    {% endfor %}
+                </div>
+            {% endif %}
+        {% endwith %}
+
+        <section class="formulario-contenedor">
+            <div class="formulario-cabecera">
+                <h2>Datos del movimiento</h2>
+                <p>Completa los campos obligatorios antes de guardar.</p>
+            </div>
+
+            <form action="{{ url_for('editar', movimiento_id=movimiento['id']) }}" method="POST">
+                <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                <div class="grilla-formulario">
+                    <div class="campo">
+                        <label for="fecha">Fecha</label>
+                        <input
+                            type="date"
+                            id="fecha"
+                            name="fecha"
+                            value="{{ formulario.get('fecha', '') }}"
+                            required
+                        >
+                    </div>
+
+                    <div class="campo">
+                        <label for="tipo">Tipo de movimiento</label>
+                        <select id="tipo" name="tipo" required>
+                            <option
+                                value="Ingreso"
+                                {% if formulario.get("tipo", "Ingreso") == "Ingreso" %}selected{% endif %}
+                            >Ingreso</option>
+                            <option
+                                value="Egreso"
+                                {% if formulario.get("tipo") == "Egreso" %}selected{% endif %}
+                            >Egreso</option>
+                        </select>
+                    </div>
+
+                    <div class="campo campo-ancho">
+                        <label for="concepto">Concepto</label>
+                        <input
+                            type="text"
+                            id="concepto"
+                            name="concepto"
+                            value="{{ formulario.get('concepto', '') }}"
+                            placeholder="Ej: Venta, combustible, alquiler..."
+                            maxlength="100"
+                            required
+                        >
+                    </div>
+
+                    <div class="campo campo-ancho">
+                        <label for="monto">Monto</label>
+                        <div class="campo-monto">
+                            <span>Gs.</span>
+                            <input
+                                type="number"
+                                id="monto"
+                                name="monto"
+                                value="{{ formulario.get('monto', '') }}"
+                                placeholder="Ej: 150000"
+                                min="1"
+                                required
+                            >
+                        </div>
+                    </div>
+                </div>
+
+                <div class="acciones-formulario">
+                    <a href="{{ url_for('inicio') }}" class="boton-secundario">Cancelar</a>
+                    <button type="submit" class="boton-primario">Guardar cambios</button>
+                </div>
+            </form>
+        </section>
+    </main>
+</body>
+</html>

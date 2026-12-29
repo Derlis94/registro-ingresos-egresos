@@ -1,0 +1,282 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Mi Caja | Control financiero</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+</head>
+<body>
+    <header class="barra-superior">
+        <div class="barra-contenido">
+            <a href="{{ url_for('inicio') }}" class="marca">
+                <span class="marca-icono">₲</span>
+                <span>Mi Caja</span>
+            </a>
+
+            <nav class="navegacion" aria-label="Navegación principal">
+                <a href="{{ url_for('inicio') }}" class="nav-activo">Inicio</a>
+                <a href="{{ url_for('nuevo') }}">+ Nuevo movimiento</a>
+            </nav>
+        </div>
+    </header>
+
+    <main class="contenedor dashboard">
+        <section class="encabezado-dashboard">
+            <div>
+                <p class="eyebrow">CONTROL FINANCIERO</p>
+                <h1>Resumen de caja</h1>
+                <p class="subtitulo">Consulta ingresos, egresos y movimientos desde un solo lugar.</p>
+            </div>
+
+            <a href="{{ url_for('nuevo') }}" class="boton-primario boton-nuevo-superior">
+                + Nuevo movimiento
+            </a>
+        </section>
+
+        {% with mensajes = get_flashed_messages(with_categories=true) %}
+            {% if mensajes %}
+                <div class="mensajes">
+                    {% for categoria, mensaje in mensajes %}
+                        <div class="alerta {{ categoria }}">{{ mensaje }}</div>
+                    {% endfor %}
+                </div>
+            {% endif %}
+        {% endwith %}
+
+        <section class="resumen" aria-label="Resumen general">
+            <article class="tarjeta resumen-saldo">
+                <div class="tarjeta-icono">₲</div>
+                <div>
+                    <span>Saldo general</span>
+                    <strong>{{ saldo|guaranies }}</strong>
+                </div>
+            </article>
+
+            <article class="tarjeta resumen-ingreso">
+                <div class="tarjeta-icono">↑</div>
+                <div>
+                    <span>Ingresos generales</span>
+                    <strong>{{ ingresos|guaranies }}</strong>
+                </div>
+            </article>
+
+            <article class="tarjeta resumen-egreso">
+                <div class="tarjeta-icono">↓</div>
+                <div>
+                    <span>Egresos generales</span>
+                    <strong>{{ egresos|guaranies }}</strong>
+                </div>
+            </article>
+        </section>
+
+        <section class="panel-filtros">
+            <div class="panel-titulo">
+                <div>
+                    <span class="panel-icono">⌕</span>
+                    <h2>Buscar y filtrar movimientos</h2>
+                </div>
+            </div>
+
+            <form action="{{ url_for('inicio') }}" method="GET" class="filtros">
+                <div class="campo-filtro filtro-buscar">
+                    <label for="buscar">Buscar</label>
+                    <input
+                        type="text"
+                        id="buscar"
+                        name="buscar"
+                        value="{{ buscar }}"
+                        placeholder="Ej: combustible, venta..."
+                    >
+                </div>
+
+                <div class="campo-filtro">
+                    <label for="tipo">Tipo</label>
+                    <select id="tipo" name="tipo">
+                        <option value="" {% if tipo_filtro == "" %}selected{% endif %}>Todos</option>
+                        <option value="Ingreso" {% if tipo_filtro == "Ingreso" %}selected{% endif %}>Ingreso</option>
+                        <option value="Egreso" {% if tipo_filtro == "Egreso" %}selected{% endif %}>Egreso</option>
+                    </select>
+                </div>
+
+                <div class="campo-filtro">
+                    <label for="mes">Mes</label>
+                    <input
+                        type="month"
+                        id="mes"
+                        name="mes"
+                        value="{{ mes_filtro }}"
+                    >
+                </div>
+
+                <div class="campo-filtro">
+                    <label for="fecha_desde">Fecha desde</label>
+                    <input
+                        type="date"
+                        id="fecha_desde"
+                        name="fecha_desde"
+                        value="{{ fecha_desde }}"
+                    >
+                </div>
+
+                <div class="campo-filtro">
+                    <label for="fecha_hasta">Fecha hasta</label>
+                    <input
+                        type="date"
+                        id="fecha_hasta"
+                        name="fecha_hasta"
+                        value="{{ fecha_hasta }}"
+                    >
+                </div>
+
+                <div class="acciones-filtro">
+                    <button type="submit" class="boton-primario">Buscar</button>
+                    <a href="{{ url_for('inicio') }}" class="boton-secundario">Limpiar</a>
+                </div>
+            </form>
+
+            <div class="filtros-rapidos">
+                <span class="filtros-rapidos-titulo">Período rápido:</span>
+
+                <a
+                    href="{{ url_for('inicio', buscar=buscar, tipo=tipo_filtro, mes=mes_actual) }}"
+                    class="boton-periodo {% if mes_filtro == mes_actual %}activo{% endif %}"
+                >
+                    Este mes
+                </a>
+
+                <a
+                    href="{{ url_for('inicio', buscar=buscar, tipo=tipo_filtro, mes=mes_anterior) }}"
+                    class="boton-periodo {% if mes_filtro == mes_anterior %}activo{% endif %}"
+                >
+                    Mes anterior
+                </a>
+
+                {% if mes_filtro %}
+                    <span class="nota-periodo">El mes seleccionado tiene prioridad sobre Desde/Hasta.</span>
+                {% endif %}
+            </div>
+        </section>
+
+        {% if filtros_activos %}
+            <section class="resumen-filtrado" aria-label="Resultados del filtro">
+                <div class="cabecera-resumen-filtrado">
+                    <div>
+                        <p class="titulo-resumen-filtrado">Resultados del filtro</p>
+                        <span class="periodo-activo">{{ periodo_titulo }}</span>
+                    </div>
+
+                    <span class="contador-resultados">
+                        {{ movimientos|length }}
+                        {% if movimientos|length == 1 %}movimiento{% else %}movimientos{% endif %}
+                    </span>
+                </div>
+
+                <div class="tarjetas-filtradas">
+                    <div class="tarjeta-filtrada">
+                        <span>Ingresos</span>
+                        <strong class="texto-ingreso">{{ ingresos_filtrados|guaranies }}</strong>
+                    </div>
+
+                    <div class="tarjeta-filtrada">
+                        <span>Egresos</span>
+                        <strong class="texto-egreso">{{ egresos_filtrados|guaranies }}</strong>
+                    </div>
+
+                    <div class="tarjeta-filtrada">
+                        <span>Balance</span>
+                        <strong class="{% if balance_filtrado < 0 %}texto-egreso{% else %}texto-ingreso{% endif %}">
+                            {{ balance_filtrado|guaranies }}
+                        </strong>
+                    </div>
+                </div>
+            </section>
+        {% endif %}
+
+        <section class="movimientos">
+            <div class="titulo-seccion">
+                <div>
+                    <h2>Movimientos</h2>
+                    <p>
+                        {{ movimientos|length }}
+                        {% if movimientos|length == 1 %}movimiento encontrado{% else %}movimientos encontrados{% endif %}
+                    </p>
+                </div>
+            </div>
+
+            {% if movimientos %}
+                <div class="tabla-contenedor">
+                    <table>
+                        <thead>
+                            <tr>
+                                <th>Fecha</th>
+                                <th>Tipo</th>
+                                <th>Concepto</th>
+                                <th>Monto</th>
+                                <th>Acciones</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% for movimiento in movimientos %}
+                                <tr>
+                                    <td>{{ movimiento["fecha"]|fecha_py }}</td>
+                                    <td>
+                                        <span class="etiqueta-tipo {{ movimiento['tipo']|lower }}">
+                                            {{ movimiento["tipo"] }}
+                                        </span>
+                                    </td>
+                                    <td class="concepto-tabla">{{ movimiento["concepto"] }}</td>
+                                    <td class="monto-tabla">{{ movimiento["monto"]|guaranies }}</td>
+                                    <td>
+                                        <div class="acciones-tabla">
+                                            <a
+                                                href="{{ url_for('editar', movimiento_id=movimiento['id']) }}"
+                                                class="boton-icono boton-editar"
+                                                title="Editar movimiento"
+                                                aria-label="Editar movimiento"
+                                            >
+                                                ✎
+                                            </a>
+
+                                            <form
+                                                action="{{ url_for('eliminar', movimiento_id=movimiento['id']) }}"
+                                                method="POST"
+                                                class="formulario-eliminar"
+                                                onsubmit="return confirm('¿Seguro que deseas eliminar este movimiento?');"
+                                            >
+                <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                                                <button
+                                                    type="submit"
+                                                    class="boton-icono boton-eliminar"
+                                                    title="Eliminar movimiento"
+                                                    aria-label="Eliminar movimiento"
+                                                >
+                                                    ×
+                                                </button>
+                                            </form>
+                                        </div>
+                                    </td>
+                                </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+            {% else %}
+                <div class="vacio">
+                    <div class="vacio-icono">⌕</div>
+                    <h3>No se encontraron movimientos</h3>
+                    <p>Prueba modificando los filtros o limpiando la búsqueda.</p>
+                    <a href="{{ url_for('inicio') }}" class="boton-secundario">Limpiar filtros</a>
+                </div>
+            {% endif %}
+        </section>
+    </main>
+
+    <footer class="pie-pagina">
+        <div class="contenedor pie-contenido">
+            <span>Mi Caja · Flask + SQLite</span>
+            <span>Control financiero simple</span>
+        </div>
+    </footer>
+</body>
+</html>
