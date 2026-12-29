@@ -6,7 +6,7 @@ Aplicación local para registrar movimientos en guaraníes y consultar el saldo 
 
 Se necesitan Git y Python 3 con pip, venv y sqlite3. La instalación limpia se probó en Windows con Python 3.15.3 y Flask 3.1.3. Las instrucciones de Linux presuponen que el sistema incluye esos módulos.
 
-Una vez publicado el repositorio, clonalo con estos comandos.
+ clonalo con estos comandos.
 
 ~~~sh
 git clone https://github.com/Derlis94/registro-ingresos-egresos.git
